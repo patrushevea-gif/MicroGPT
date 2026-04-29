@@ -1,0 +1,4 @@
+export async function generateX25519(){return crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);}
+export async function deriveSessionKey(privateKey,publicKey,salt){return crypto.subtle.deriveKey({name:'ECDH',public:publicKey},privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+export async function encryptMessage(key,plaintext,counter){const iv=new Uint8Array(12);new DataView(iv.buffer).setUint32(8,counter);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(plaintext));return {iv:Array.from(iv),ciphertext:btoa(String.fromCharCode(...new Uint8Array(ct)))};}
+export async function decryptMessage(key,iv,ciphertext){const raw=Uint8Array.from(atob(ciphertext),c=>c.charCodeAt(0));const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(iv)},key,raw);return new TextDecoder().decode(pt);}
