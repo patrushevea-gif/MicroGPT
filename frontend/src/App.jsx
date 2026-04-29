@@ -1,0 +1,2 @@
+import React,{useState} from 'react';
+export function App(){ const [chats]=useState([{id:1,title:'Direct chat',serverPreview:'[encrypted]'}]); const [localPreview,setLocalPreview]=useState(''); return <div><h1>E2EE Messenger MVP</h1><ul>{chats.map(c=><li key={c.id}>{c.title}: {c.serverPreview}</li>)}</ul><p>Локальный превью: {localPreview||'(пусто)'}</p><button onClick={()=>setLocalPreview('Пример расшифрованного сообщения')}>Симулировать decrypt</button></div>;}

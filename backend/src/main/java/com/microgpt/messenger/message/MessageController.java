@@ -1,0 +1,9 @@
+package com.microgpt.messenger.message;
+import com.microgpt.messenger.chat.ChatRepo;import com.microgpt.messenger.security.AuthSupport;import org.springframework.messaging.simp.SimpMessagingTemplate;import org.springframework.web.bind.annotation.*;import java.util.*;
+@RestController @RequestMapping("/api/messages") public class MessageController {
+ private final EnvelopeRepo repo; private final ChatRepo chats; private final AuthSupport auth; private final SimpMessagingTemplate ws;
+ public MessageController(EnvelopeRepo repo,ChatRepo chats,AuthSupport auth,SimpMessagingTemplate ws){this.repo=repo;this.chats=chats;this.auth=auth;this.ws=ws;}
+ @PostMapping("/send") public Map<String,Object> send(@RequestHeader("Authorization") String h,@RequestBody Map<String,Object> b){var me=auth.current(h); Long chatId=((Number)b.get("chatId")).longValue(); var c=chats.findById(chatId).orElseThrow(); var envs=(List<Map<String,String>>)b.get("envelopes"); for(var e:envs){EnvelopeMessage m=new EnvelopeMessage(); m.chat=c; m.senderUserId=me.id; m.senderDeviceId=e.get("senderDeviceId"); m.recipientDeviceId=e.get("recipientDeviceId"); m.envelopeCiphertext=e.get("ciphertext"); m.headerJson=e.get("header"); repo.save(m); ws.convertAndSend("/topic/device/"+m.recipientDeviceId, Map.of("chatId",chatId,"ciphertext",m.envelopeCiphertext,"header",m.headerJson)); } return Map.of("status","ok"); }
+ @GetMapping("/chat/{chatId}") public List<Map<String,Object>> list(@PathVariable Long chatId){ return repo.findByChatId(chatId).stream().map(m->Map.<String,Object>of("ciphertext",m.envelopeCiphertext,"header",m.headerJson,"senderDeviceId",m.senderDeviceId)).toList(); }
+ @GetMapping("/chat-list") public List<Map<String,Object>> chats(){ return List.of(Map.of("title","Direct chat","serverPreview","[encrypted]")); }
+}
